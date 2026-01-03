@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="charcoal">#2C3539</color>
+    <color name="periwinkle">#CCCCFF</color>
+    <color name="porcelain">#F5F5F0</color>
+    <color name="teal_dark">#0096C7</color>
+    <color name="teal_light">#90E0EF</color>
+    <color name="seat_available">#10b981</color>
+    <color name="seat_unavailable">#ef4444</color>
+</resources>
