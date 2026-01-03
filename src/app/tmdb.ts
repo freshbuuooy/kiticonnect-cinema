@@ -11,6 +11,9 @@ export interface TMDbMovie {
   overview?: string;
 }
 
+// Debug: expose full env object to help diagnose missing VITE_TMDB_API_KEY
+console.log('[TMDb] import.meta.env snapshot:', import.meta.env);
+
 export async function searchMovies(query: string): Promise<TMDbMovie[]> {
   try {
     const apiKey = import.meta.env.VITE_TMDB_API_KEY;
