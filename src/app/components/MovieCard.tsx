@@ -21,7 +21,7 @@ export function MovieCard({ movie, posterUrl }: MovieCardProps) {
 
   return (
     <div
-      onClick={() => navigate(`/seats/${movie.id}`)}
+      onClick={() => navigate(`/seats/${movie.id}`, { state: { movie } })}
       className="bg-white rounded-lg shadow-md overflow-hidden cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
     >
       {/* Movie Poster */}

@@ -1,8 +1,17 @@
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, User, Mail, Phone, MapPin, Settings, History } from 'lucide-react';
+import { useAuth } from '../auth';
 
 export function ProfilePage() {
   const navigate = useNavigate();
+  const auth = useAuth();
+
+  const handleAuthButton = () => {
+    if (auth.isAuthenticated) auth.logout();
+    else navigate('/login', { state: { redirect: '/profile' } });
+  };
+
+  const displayName = auth.user?.name ?? 'Guest';
 
   return (
     <div className="min-h-screen bg-[var(--porcelain)]">
@@ -25,7 +34,7 @@ export function ProfilePage() {
           <div className="w-24 h-24 bg-gradient-to-br from-[var(--teal-dark)] to-[var(--periwinkle)] rounded-full mx-auto mb-4 flex items-center justify-center">
             <User size={48} className="text-white" />
           </div>
-          <h2 className="text-[var(--charcoal)] mb-1">John Doe</h2>
+          <h2 className="text-[var(--charcoal)] mb-1">{displayName}</h2>
           <p className="text-sm text-gray-600">Movie Enthusiast</p>
         </div>
 
@@ -76,9 +85,9 @@ export function ProfilePage() {
         </div>
 
         {/* Logout Button */}
-        <button className="w-full py-3 bg-[var(--charcoal)] text-white rounded-lg hover:bg-[var(--teal-dark)] transition-colors">
-          Sign Out
-        </button>
+          <button onClick={handleAuthButton} className="w-full py-3 bg-[var(--charcoal)] text-white rounded-lg hover:bg-[var(--teal-dark)] transition-colors">
+            {auth.isAuthenticated ? 'Sign Out' : 'Sign In / Create Account'}
+          </button>
       </div>
     </div>
   );

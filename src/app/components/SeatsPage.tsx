@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { CartItem } from '../App';
+import { useAuth } from '../auth';
+import { CartItem, SeatMap } from '../App';
 
 interface SeatsPageProps {
   cart: CartItem[];
   addToCart: (item: CartItem) => void;
+  seatMaps: SeatMap;
 }
 
-const movies = [
+const defaultMovies = [
   { id: 1, title: 'Cosmic Journey', price: 12 },
   { id: 2, title: 'Mystery Island', price: 10 },
   { id: 3, title: 'Love in Paris', price: 11 },
@@ -17,33 +19,64 @@ const movies = [
   { id: 6, title: 'Horror House', price: 12 },
 ];
 
-// Generate seat layout - rows A-H, seats 1-8
-const generateSeats = () => {
+// Generate seat layout using unavailable seats from prop
+const generateSeats = (unavailableSeats: string[]) => {
   const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const seatsPerRow = 8;
-  const unavailableSeats = ['B3', 'B4', 'C5', 'D2', 'D6', 'E4', 'E5', 'F3'];
+  const unavailableSet = new Set(unavailableSeats);
   
   return rows.map(row => ({
     row,
     seats: Array.from({ length: seatsPerRow }, (_, i) => ({
       number: i + 1,
       id: `${row}${i + 1}`,
-      available: !unavailableSeats.includes(`${row}${i + 1}`),
+      available: !unavailableSet.has(`${row}${i + 1}`),
     })),
   }));
 };
 
-export function SeatsPage({ cart, addToCart }: SeatsPageProps) {
+export function SeatsPage({ cart, addToCart, seatMaps }: SeatsPageProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { movieId } = useParams();
+  const auth = useAuth();
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
   
-  const movie = movies.find(m => m.id === Number(movieId));
-  const seatLayout = generateSeats();
+  // Get movie from location state (TMDB) or fall back to default movies (demo)
+  const movieFromState = (location.state as any)?.movie;
+  const movieIdNum = Number(movieId);
+  
+  let movie: any;
+  let displayPrice = 12; // default price
+  
+  if (movieFromState) {
+    // Real TMDB movie
+    movie = movieFromState;
+    displayPrice = 12; // Can adjust based on rating or release date
+  } else {
+    // Demo/fallback movie
+    movie = defaultMovies.find(m => m.id === movieIdNum);
+    if (movie) displayPrice = movie.price;
+  }
 
   if (!movie) {
-    return <div>Movie not found</div>;
+    return (
+      <div className="min-h-screen bg-[var(--porcelain)] flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-[var(--charcoal)] mb-4">Movie not found</p>
+          <button 
+            onClick={() => navigate('/')}
+            className="px-4 py-2 bg-[var(--teal-dark)] text-white rounded-lg"
+          >
+            Back to Home
+          </button>
+        </div>
+      </div>
+    );
   }
+  
+  const unavailableSeats = seatMaps[movieIdNum] || [];
+  const seatLayout = generateSeats(unavailableSeats);
 
   const toggleSeat = (seatId: string, available: boolean) => {
     if (!available) return;
@@ -57,15 +90,21 @@ export function SeatsPage({ cart, addToCart }: SeatsPageProps) {
 
   const handleBooking = () => {
     if (selectedSeats.length === 0) return;
-    
+
+    if (!auth.isAuthenticated) {
+      // redirect to login, then back to this seats page after login
+      navigate('/login', { state: { redirect: `/seats/${movie.id}` } });
+      return;
+    }
+
     addToCart({
       movieId: movie.id,
       movieTitle: movie.title,
       seats: selectedSeats,
       showtime: '7:00 PM',
-      price: movie.price * selectedSeats.length,
+      price: displayPrice * selectedSeats.length,
     });
-    
+
     navigate('/cart');
   };
 
@@ -143,7 +182,7 @@ export function SeatsPage({ cart, addToCart }: SeatsPageProps) {
             </p>
             <div className="flex justify-between items-center">
               <span className="text-lg">
-                Total: ${movie.price * selectedSeats.length}
+                Total: ${displayPrice * selectedSeats.length}
               </span>
               <span className="text-sm text-gray-600">
                 {selectedSeats.length} seat{selectedSeats.length > 1 ? 's' : ''}
